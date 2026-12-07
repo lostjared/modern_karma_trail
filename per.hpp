@@ -80,7 +80,7 @@ namespace per {
                       requires { file << std::quoted(type); })
         {
             if constexpr (std::same_as<typename S::char_type, char>) {
-                    if (!std::in_range<int>(type.size())) {
+                if (!std::in_range<int>(type.size())) {
                     file.setstate(std::ios::failbit);
                     return;
                 }
@@ -230,8 +230,6 @@ namespace per {
         std::string file_name;
         T type{};
     };
-} 
+} // namespace per
 
 #endif
-
-
