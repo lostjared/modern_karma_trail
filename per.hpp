@@ -19,26 +19,15 @@
 namespace per {
 
     template <typename S, typename Char = typename S::char_type>
-    concept Writable = std::same_as<typename S::char_type, Char> &&
-                       requires(S &stream, const Char *buffer, std::streamsize count) {
-                           stream.write(buffer, count);
-                       };
+    concept Writable = std::same_as<typename S::char_type, Char> && requires(S &stream, const Char *buffer, std::streamsize count) { stream.write(buffer, count); };
 
     template <typename S, typename Char = typename S::char_type>
-    concept Readable = std::same_as<typename S::char_type, Char> &&
-                       requires(S &stream, Char *buffer, std::streamsize count) {
-                           static_cast<bool>(stream.read(buffer, count));
-                       };
+    concept Readable = std::same_as<typename S::char_type, Char> && requires(S &stream, Char *buffer, std::streamsize count) { static_cast<bool>(stream.read(buffer, count)); };
 
     template <typename S, typename T>
-    concept ScalarData = (std::same_as<typename S::char_type, char> &&
-                          std::is_trivially_copyable_v<T> &&
-                          !std::is_const_v<T> && !std::is_volatile_v<T>) ||
-                         (std::same_as<typename S::char_type, wchar_t> &&
-                          std::same_as<T, wchar_t>);
+    concept ScalarData = (std::same_as<typename S::char_type, char> && std::is_trivially_copyable_v<T> && !std::is_const_v<T> && !std::is_volatile_v<T>) || (std::same_as<typename S::char_type, wchar_t> && std::same_as<T, wchar_t>);
 
-    template <typename S, typename T>
-    class Data {
+    template <typename S, typename T> class Data {
       public:
         static void write(S &file, const T &type)
             requires Writable<S> && ScalarData<S, T>
@@ -66,18 +55,12 @@ namespace per {
     };
 
     template <typename S, typename T>
-    concept StringStream = (std::same_as<T, std::string> || std::same_as<T, std::wstring>) &&
-                           (std::same_as<typename S::char_type, char> ||
-                            (std::same_as<typename S::char_type, wchar_t> && std::same_as<T, std::wstring>)) &&
-                           requires(S &stream) { stream.setstate(std::ios::failbit); };
+    concept StringStream = (std::same_as<T, std::string> || std::same_as<T, std::wstring>) && (std::same_as<typename S::char_type, char> || (std::same_as<typename S::char_type, wchar_t> && std::same_as<T, std::wstring>)) && requires(S &stream) { stream.setstate(std::ios::failbit); };
 
-    template <typename S, typename T>
-    class StringData {
+    template <typename S, typename T> class StringData {
       public:
         static void write(S &file, const T &type)
-            requires Writable<S> && StringStream<S, T> &&
-                     (std::same_as<typename S::char_type, char> ||
-                      requires { file << std::quoted(type); })
+            requires Writable<S> && StringStream<S, T> && (std::same_as<typename S::char_type, char> || requires { file << std::quoted(type); })
         {
             if constexpr (std::same_as<typename S::char_type, char>) {
                 if (!std::in_range<int>(type.size())) {
@@ -86,8 +69,7 @@ namespace per {
                 }
                 const auto length = static_cast<int>(type.size());
                 Data<S, int>::write(file, length);
-                file.write(reinterpret_cast<const char *>(type.data()),
-                           static_cast<std::streamsize>(length) * sizeof(typename T::value_type));
+                file.write(reinterpret_cast<const char *>(type.data()), static_cast<std::streamsize>(length) * sizeof(typename T::value_type));
             } else {
                 file << std::quoted(type);
             }
@@ -114,8 +96,7 @@ namespace per {
                 std::array<typename T::value_type, 1024> buffer;
                 while (length > 0) {
                     const auto count = std::min(length, static_cast<int>(buffer.size()));
-                    if (!file.read(reinterpret_cast<char *>(buffer.data()),
-                                   count * sizeof(typename T::value_type)))
+                    if (!file.read(reinterpret_cast<char *>(buffer.data()), count * sizeof(typename T::value_type)))
                         return;
                     value.append(buffer.data(), count);
                     length -= count;
@@ -133,15 +114,11 @@ namespace per {
     };
 
     template <typename S>
-    concept FileStream = std::default_initializable<S> &&
-                         requires(S &stream, const std::string &name, std::ios::openmode mode) {
-                             stream.open(name, mode);
-                             { stream.is_open() } -> std::convertible_to<bool>;
-                             stream.close();
-                         } &&
-                         (std::same_as<typename S::char_type, char> ||
-                          (std::same_as<typename S::char_type, wchar_t> &&
-                           requires(S &stream, const std::locale &locale) { stream.imbue(locale); }));
+    concept FileStream = std::default_initializable<S> && requires(S &stream, const std::string &name, std::ios::openmode mode) {
+        stream.open(name, mode);
+        { stream.is_open() } -> std::convertible_to<bool>;
+        stream.close();
+    } && (std::same_as<typename S::char_type, char> || (std::same_as<typename S::char_type, wchar_t> && requires(S &stream, const std::locale &locale) { stream.imbue(locale); }));
 
     template <FileStream S, typename T, typename D = Data<S, T>>
         requires requires(S &stream, T &value, const T &input) {
@@ -150,14 +127,9 @@ namespace per {
         }
     class Per {
       public:
-        Per(std::string name) : file_name{std::move(name)} {
-            load();
-        }
+        Per(std::string name) : file_name{std::move(name)} { load(); }
 
-        Per(std::string name, const T &initial)
-            : file_name{std::move(name)}, type{initial} {
-            load();
-        }
+        Per(std::string name, const T &initial) : file_name{std::move(name)}, type{initial} { load(); }
 
         Per(const Per &p, const std::string &file_n) : file_name{file_n}, type{p.type} {}
         Per &operator=(const Per &) = delete;
@@ -174,9 +146,7 @@ namespace per {
             return *this;
         }
 
-        void setFileName(const std::string &fn) {
-            file_name = fn;
-        }
+        void setFileName(const std::string &fn) { file_name = fn; }
         std::string getFileName() const { return file_name; }
 
         void save() {
@@ -199,20 +169,14 @@ namespace per {
             }
         }
 
-        void set(const T &t) {
-            type = t;
-        }
-        void reset() {
-            type = T();
-        }
+        void set(const T &t) { type = t; }
+        void reset() { type = T(); }
         void clear() {
             reset();
             save();
         }
 
-        ~Per() {
-            save();
-        }
+        ~Per() { save(); }
 
         T &data() { return type; }
         T &operator*() { return type; }
@@ -220,8 +184,7 @@ namespace per {
       private:
         void open(S &file, std::ios::openmode mode) const {
             if constexpr (std::same_as<typename S::char_type, wchar_t>) {
-                using Utf8 = std::conditional_t<sizeof(wchar_t) == 2,
-                                                std::codecvt_utf8_utf16<wchar_t>, std::codecvt_utf8<wchar_t>>;
+                using Utf8 = std::conditional_t<sizeof(wchar_t) == 2, std::codecvt_utf8_utf16<wchar_t>, std::codecvt_utf8<wchar_t>>;
                 file.imbue(std::locale(std::locale::classic(), new Utf8));
             }
             file.open(file_name, mode);

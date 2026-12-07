@@ -38,8 +38,7 @@ std::string get(std::string data) {
 
 int main() {
     try {
-        per::Per<std::fstream, std::string, per::StringData<std::fstream, std::string>>
-            trail("karma_trail.txt", "");
+        per::Per<std::fstream, std::string, per::StringData<std::fstream, std::string>> trail("karma_trail.txt", "");
         while (1) {
             *trail += get(give()) + "\n";
             std::cout << "karma trail: " << *trail << "\n";
