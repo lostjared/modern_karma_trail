@@ -1,6 +1,3 @@
-// practice to get the hang of it again
-// it's starting to come back
-
 #ifndef PER_HPP
 #define PER_HPP
 
