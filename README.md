@@ -26,12 +26,14 @@ Typing `break` threw an `Escape` exception before the input could be added to th
 
 ## Build and run
 
-You’ll need a C++23 compiler, such as `g++`. Run these commands from the project directory.
+You’ll need CMake 3.20 or newer and a compiler with C++23 support. From the project directory, configure and build with CMake.
 
 ```sh
-g++ -std=c++23 -pthread karma.cpp -o karma-trail
-./karma-trail
+cmake -S . -B build
+cmake --build build --config Release
 ```
+
+On Linux or macOS with the default single-configuration generator, run `./build/karma-trail`. On Windows with the Visual Studio generator, run `.\build\Release\karma-trail.exe` in PowerShell. With a single-configuration generator such as Ninja on Windows, run `.\build\karma-trail.exe`.
 
 ## Using the trail
 
